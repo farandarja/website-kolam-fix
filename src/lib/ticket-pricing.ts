@@ -24,7 +24,20 @@ export const TICKET_TIERS: Record<TicketTierCode, TicketTier> = {
  * harga Weekends walaupun jatuh di hari kerja. Contoh: "2026-12-25".
  */
 export const HOLIDAY_DATES: string[] = [];
+/**
+ * Sewa loker: WAJIB untuk setiap pembelian. Satu loker maksimal 3 orang,
+ * jadi jumlah loker = jumlah tamu / 3 dibulatkan ke atas (minimal 1).
+ */
+export const LOCKER_PRICE = 10000; // per loker
+export const PEOPLE_PER_LOCKER = 3;
 
+export function getLockerCount(guests: number): number {
+  return Math.max(1, Math.ceil(guests / PEOPLE_PER_LOCKER));
+}
+
+export function getLockerFee(guests: number): number {
+  return getLockerCount(guests) * LOCKER_PRICE;
+}
 export const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Tentukan tarif dari tanggal "YYYY-MM-DD" (tanpa pengaruh zona waktu). */

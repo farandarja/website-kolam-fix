@@ -24,7 +24,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { formatRupiah, getTicketTier, MAX_GUESTS } from "@/lib/ticket-pricing";
+import {
+  formatRupiah,
+  getTicketTier,
+  getLockerCount,
+  getLockerFee,
+  LOCKER_PRICE,
+  MAX_GUESTS,
+} from "@/lib/ticket-pricing";
 
 const formSchema = z.object({
   visitDate: z.date({
@@ -57,7 +64,10 @@ export function TicketForm() {
   const visitDate = form.watch("visitDate");
   const guests = form.watch("guests") || 1;
   const tier = visitDate ? getTicketTier(format(visitDate, "yyyy-MM-dd")) : null;
-  const total = tier ? tier.price * guests : 0;
+  const ticketSubtotal = tier ? tier.price * guests : 0;
+  const lockerCount = getLockerCount(guests);
+  const lockerFee = getLockerFee(guests);
+  const total = tier ? ticketSubtotal + lockerFee : 0;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
@@ -214,29 +224,35 @@ export function TicketForm() {
 />
 
         {tier && visitDate && (
-  <div className="rounded-2xl bg-secondary px-4 py-4 text-sm">
-    <p className="font-semibold">
-      {format(visitDate, "EEEE, d MMMM yyyy", { locale: id })}
-    </p>
-    <div className="mt-3 space-y-1 text-muted-foreground">
-      <div className="flex justify-between">
-        <span>Tarif {tier.days}</span>
-        <span>{formatRupiah(tier.price)} / orang</span>
-      </div>
-      <div className="flex justify-between">
-        <span>Jumlah tamu</span>
-        <span>× {guests}</span>
-      </div>
-    </div>
-    <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-3">
-      <span className="font-bold">Total bayar</span>
-      <span className="text-xl font-extrabold text-primary">{formatRupiah(total)}</span>
-    </div>
-    <p className="mt-1 text-right text-xs text-muted-foreground">
-      {formatRupiah(tier.price)} × {guests} = {formatRupiah(total)}
-    </p>
-  </div>
-)}
+          <div className="rounded-2xl bg-secondary px-4 py-4 text-sm">
+            <p className="font-semibold">
+              {format(visitDate, "EEEE, d MMMM yyyy", { locale: id })}
+            </p>
+            <div className="mt-3 space-y-1 text-muted-foreground">
+              <div className="flex justify-between">
+                <span>Tarif {tier.days}</span>
+                <span>{formatRupiah(tier.price)} / orang</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Tiket ({guests} tamu)</span>
+                <span>{formatRupiah(ticketSubtotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>
+                  Sewa loker (wajib) {lockerCount} × {formatRupiah(LOCKER_PRICE)}
+                </span>
+                <span>{formatRupiah(lockerFee)}</span>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-3">
+              <span className="font-bold">Total bayar</span>
+              <span className="text-xl font-extrabold text-primary">{formatRupiah(total)}</span>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Satu loker untuk maksimal 3 orang.
+            </p>
+          </div>
+        )}
 
         <div className="space-y-4">
           <FormField

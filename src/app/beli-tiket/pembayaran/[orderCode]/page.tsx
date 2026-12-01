@@ -25,6 +25,9 @@ export default async function PembayaranPage({
       o.order_code,
       o.status,
       o.total_amount,
+      o.total_amount,
+      o.locker_count,
+      o.locker_fee,
       tt.name AS ticket_name,
       oi.qty,
       p.reported_paid_at
@@ -80,11 +83,19 @@ export default async function PembayaranPage({
 
           {order.status !== "CANCELLED" && (
             <CardContent className="space-y-6">
-              <div className="space-y-1 text-center">
+                            <div className="space-y-1 text-center">
                 <p className="text-sm text-muted-foreground">
                   {order.qty}x {order.ticket_name}
+                  {Number(order.locker_count) > 0 && <> + {order.locker_count} loker</>}
                 </p>
                 <p className="text-2xl font-bold text-primary">{totalLabel}</p>
+                {Number(order.locker_count) > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Termasuk sewa loker {order.locker_count} ×{" "}
+                    {formatRupiah(order.locker_fee / order.locker_count)} ={" "}
+                    {formatRupiah(order.locker_fee)}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-center">

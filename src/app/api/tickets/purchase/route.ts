@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import pool from "@/lib/db";
-import { DATE_ONLY_REGEX, getTicketTier, todayInJakarta, MAX_GUESTS } from "@/lib/ticket-pricing";
+import {
+  DATE_ONLY_REGEX,
+  getTicketTier,
+  getLockerCount,
+  getLockerFee,
+  todayInJakarta,
+  MAX_GUESTS,
+} from "@/lib/ticket-pricing";
 
 const PurchaseSchema = z.object({
   visitDate: z.string().regex(DATE_ONLY_REGEX, "Format tanggal harus YYYY-MM-DD"),
@@ -52,7 +59,11 @@ export async function POST(req: Request) {
     const orderCode = makeOrderCode();
     const visitDateOnly = visitDate;
     const unitPrice = tier.price;
-    const totalAmount = unitPrice * guests;
+    const ticketSubtotal = unitPrice * guests;
+    // sewa loker wajib: dihitung SERVER dari jumlah tamu (1 loker maks. 3 orang)
+    const lockerCount = getLockerCount(guests);
+    const lockerFee = getLockerFee(guests);
+    const totalAmount = ticketSubtotal + lockerFee;
 
     const conn = await pool.getConnection();
     try {
@@ -61,8 +72,8 @@ export async function POST(req: Request) {
       // 1) insert order PENDING (menunggu bayar QRIS mandiri, bukan Midtrans)
       const [orderRes] = await conn.execute(
         `INSERT INTO orders
-          (order_code, user_id, customer_name, customer_email, customer_phone, visit_date, status, total_amount, qr_token)
-         VALUES (?, NULL, ?, ?, ?, ?, 'PENDING', ?, ?)`,
+          (order_code, user_id, customer_name, customer_email, customer_phone, visit_date, status, total_amount, locker_count, locker_fee, qr_token)
+         VALUES (?, NULL, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)`,
         [
           orderCode,
           name,
@@ -70,6 +81,8 @@ export async function POST(req: Request) {
           phone,
           visitDateOnly,
           totalAmount,
+          lockerCount,
+          lockerFee,
           randomBytes(24).toString("hex"), // qr_token
         ]
       );
@@ -79,7 +92,7 @@ export async function POST(req: Request) {
       await conn.execute(
         `INSERT INTO order_items (order_id, ticket_type_id, qty, unit_price, subtotal)
         VALUES (?, ?, ?, ?, ?)`,
-        [orderId, ticket.id, guests, unitPrice, totalAmount]
+        [orderId, ticket.id, guests, unitPrice, ticketSubtotal]
       );
 
       // 3) buat baris payment PENDING — pembayaran QRIS mandiri, menunggu
