@@ -1,6 +1,6 @@
 import mysql from "mysql2/promise";
 
-const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
+const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SSL } = process.env;
 
 if (!DB_HOST || !DB_USER || !DB_NAME) {
   throw new Error("DB env belum lengkap. Cek .env.local (DB_HOST, DB_USER, DB_NAME).");
@@ -21,6 +21,10 @@ const pool =
     database: DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
+    ssl:
+      DB_SSL === "true"
+        ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
+        : undefined,
   });
 
 global._mysqlPool = pool;
